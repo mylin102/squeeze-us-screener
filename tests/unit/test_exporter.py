@@ -147,7 +147,10 @@ def test_render_html_summary_groups_tracking_buys_by_ticker(exporter):
     )
 
     assert html.count("<strong>AAPL</strong>") == 1
-    assert "2026-03-27" in html
+    assert "2026-03-25" in html  # first entry date, not latest
+    # Return is on the displayed average cost: 110/95 - 1 = 15.79%,
+    # not the latest entry's 10.00%.
+    assert "15.79%" in html
     assert ">2<" in html
     assert "$95.00" in html
     assert "<strong>MSFT</strong>" in html
@@ -184,4 +187,29 @@ def test_render_summary_groups_tracking_buys_by_ticker(exporter):
     assert content.count("**AAPL**") == 1
     assert "平均成本" in content
     assert "停損警示" in content
-    assert "| 2026-03-27 | 2 | **AAPL** | Apple | 95.00 | 110.00 | 2 | **10.00%** | Fixed stop hit 8.00% |" in content
+    assert "| 2026-03-25 | 2 | **AAPL** | Apple | 95.00 | 110.00 | 4 | **15.79%** | Fixed stop hit 8.00% |" in content
+
+
+def test_priority_excludes_watch_and_skew_vetoes(exporter):
+    def row(ticker, signal, score, momentum=1.0, **kw):
+        return {"ticker": ticker, "name": ticker, "Signal": signal,
+                "ranking_score": score, "composite_score": score,
+                "momentum": momentum, "Close": 100.0, **kw}
+
+    content = exporter.render_summary(
+        buy_results=[],
+        extra_sections={"priority": [
+            row("GOOD", "強烈買入 (爆發)", 5, final_score_v2=83.3,
+                final_action="NO_SKEW_DATA"),
+            row("WATCH", "觀望 (動能減弱)", 2),
+            row("DOWN", "強烈買入 (爆發)", 5, final_score_v2=73.3,
+                final_action="DOWNGRADED"),
+            row("AVOID", "買入 (動能增強)", 4, final_score_v2=56.7,
+                final_action="AVOID_OVERHEATED_IV"),
+            row("NOTRADE", "觀察 (跌勢收斂)", 1, final_score_v2=16.7,
+                final_action="NO_TRADE"),
+        ]},
+    )
+    assert "**GOOD**" in content
+    for excluded in ("WATCH", "DOWN", "AVOID", "NOTRADE"):
+        assert f"**{excluded}**" not in content

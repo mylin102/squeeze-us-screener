@@ -12,7 +12,7 @@ from squeeze.report.exporter import ReportExporter
 from squeeze.report.notifier import LineNotifier, EmailNotifier
 from squeeze.report.performance import PerformanceTracker
 from squeeze.report.tracking_analysis import build_tracking_report, format_tracking_report, load_tracking_frame
-from squeeze.engine.ranker import enrich_with_scores
+from squeeze.engine.ranker import enrich_with_scores, is_priority_eligible, priority_sort_key
 from squeeze.engine.scanner import MarketScanner, SPY_TICKER
 
 app = typer.Typer(help="Squeeze Stock Screener for US Market")
@@ -32,6 +32,24 @@ def _attach_pattern_flags(results, houyi_results, whale_results):
         enriched.append(row)
     # Let ranker compute all scores (v1, v2) consistently
     return enrich_with_scores(enriched)
+
+
+def _build_priority(matched, score_key="ranking_score"):
+    """Buy Top 10 candidates: eligible buy signals only (no watch/sell
+    signals, no skew vetoes), ranked by skew-adjusted score when available."""
+    eligible = [r for r in matched if is_priority_eligible(r, score_key)]
+    return sorted(eligible, key=lambda r: priority_sort_key(r, score_key), reverse=True)
+
+
+def _merge_skew(matched, skew_enriched):
+    """Copy skew verdicts back onto the scan results so the priority list,
+    charts and tracking all see the same final_action/final_score_v2."""
+    by_ticker = {e["ticker"]: e for e in skew_enriched}
+    for r in matched:
+        e = by_ticker.get(r.get("ticker"))
+        if e:
+            for key in ("base_score", "final_score_v2", "score_delta", "final_action", "reason"):
+                r[key] = e.get(key)
 
 
 @app.command(name="analyze-tracking")
@@ -303,11 +321,7 @@ def scan(
         extra_sections = {
             "houyi": sorted([r for r in houyi_results if r.get("is_houyi")], key=lambda x: x.get("rally_pct", 0), reverse=True),
             "whale": sorted([r for r in whale_results if r.get("is_whale")], key=lambda x: x.get("weekly_momentum", 0), reverse=True),
-            "priority": sorted(
-                [r for r in matched if r.get(score_key, 0) > 0],
-                key=lambda x: (x.get(score_key, 0), x.get("momentum", 0)),
-                reverse=True,
-            ),
+            "priority": _build_priority(matched, score_key),
         }
 
     # --- ETF dual-role: independent scan + regime detection ---
@@ -352,7 +366,7 @@ def scan(
             from squeeze.engine.options_skew import compute_skew
             from squeeze.engine.skew_ranker import attach_skew_to_result
 
-            skew_candidates = matched[:top_n_options]
+            skew_candidates = _build_priority(matched, score_key)[:top_n_options]
             skew_enriched = []
             for r in skew_candidates:
                 ticker = r["ticker"]
@@ -367,6 +381,9 @@ def scan(
                 skew_enriched.append(enriched)
 
             if skew_enriched:
+                _merge_skew(matched, skew_enriched)
+                if pattern == "squeeze":
+                    extra_sections["priority"] = _build_priority(matched, score_key)
                 console.print(f"  [green]✔[/green] Options skew computed for {len(skew_enriched)} tickers")
                 skew_enriched.sort(key=lambda x: x.get("final_score_v2", 0), reverse=True)
 
@@ -528,7 +545,7 @@ def scan(
         
         buy_signals = ["強烈買入 (爆發)", "買入 (動能增強)", "觀察 (跌勢收斂)"]
         sell_signals = ["強烈賣出 (跌破)", "賣出 (動能轉弱)"]
-        today_buys = [r for r in matched if r.get('Signal') in buy_signals]
+        today_buys = [r for r in matched if r.get('Signal') in buy_signals and is_priority_eligible(r)]
         today_sells = [r for r in matched if r.get('Signal') in sell_signals]
         
         market_context = tracker._infer_market_context()
@@ -714,6 +731,8 @@ def nightly(
         )
         console.print(f"  [green]Done: {len(matched)} matches from {len(results)} scanned[/green]")
 
+        score_key = "experimental_score" if score_version == "v2" else "ranking_score"
+
         # ── Options Skew Confirmation (for nightly) ───────────────────────
         skew_enriched = []
         if with_options_skew and matched:
@@ -723,7 +742,7 @@ def nightly(
                 from squeeze.engine.options_skew import compute_skew
                 from squeeze.engine.skew_ranker import attach_skew_to_result
 
-                skew_candidates = matched[:top_n_options]
+                skew_candidates = _build_priority(matched)[:top_n_options]
                 for r in skew_candidates:
                     ticker = r["ticker"]
                     spot = r.get("Close", 0)
@@ -738,14 +757,13 @@ def nightly(
             except Exception as opt_err:
                 console.print(f"  [red]Options skew error in nightly: {opt_err}[/red]")
 
-        score_key = "experimental_score" if score_version == "v2" else "ranking_score"
+        if skew_enriched:
+            _merge_skew(matched, skew_enriched)
+
         extra_sections_data = {
             "houyi": sorted([r for r in houyi_results if r.get("is_houyi")], key=lambda x: x.get("rally_pct", 0), reverse=True),
             "whale": sorted([r for r in whale_results if r.get("is_whale")], key=lambda x: x.get("weekly_momentum", 0), reverse=True),
-            "priority": sorted(
-                [r for r in matched if r.get(score_key, 0) > 0],
-                key=lambda x: (x.get(score_key, 0), x.get("momentum", 0)), reverse=True,
-            ),
+            "priority": _build_priority(matched, score_key),
         }
         if skew_enriched:
             extra_sections_data["skew"] = skew_enriched
@@ -781,7 +799,7 @@ def nightly(
         market_context['pattern'] = 'squeeze'
         buy_signals = ["強烈買入 (爆發)", "買入 (動能增強)", "觀察 (跌勢收斂)"]
         sell_signals = ["強烈賣出 (跌破)", "賣出 (動能轉弱)"]
-        today_buys = [r for r in matched if r.get('Signal') in buy_signals]
+        today_buys = [r for r in matched if r.get('Signal') in buy_signals and is_priority_eligible(r)]
         today_sells = [r for r in matched if r.get('Signal') in sell_signals]
         tracker.record_recommendations(
             today_buys, rec_type='buy', market_context=market_context,
