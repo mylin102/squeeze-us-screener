@@ -1,0 +1,51 @@
+ticker,base_signal,base_score,squeeze_state,momentum,atm_iv,call_skew,put_skew,risk_reversal,skew_bias,total_volume,avg_spread_pct,otm_call_distance,otm_put_distance,liquidity_ok,iv_overheated,skew_score_v2,final_score_v2,score_delta,final_action,reason
+PG,SELL,0,Squeezing,-1.070002237955729,0.19263502685546874,0.001221,0.032837,-0.031616,bearish,107.0,0.14,0.0142,0.0142,True,False,10,10,10.0,NO_TRADE,Bearish squeeze + put skew confirmation
+ABT,BUY,5,Squeezing,0.6600011189778646,0.34314621704101556,0.0,0.0,0.0,neutral,21.0,0.8125,0.128,0.072,False,,0,5,0,NO_SKEW_DATA,Option liquidity too low: volume=21<50; spread=81.2%>25%
+GDDY,BUY,4,Squeezing,1.763331095377604,,,,,neutral,0.0,,,,False,,0,4,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+RMD,BUY,4,Squeezing,3.091669718424479,,,,,neutral,0.0,,,,False,,0,4,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+DAL,BUY,4,Squeezing,0.12333297729492188,0.43567458862304687,-0.033569,-0.032226,-0.001343,neutral,6.0,0.1867,0.0475,0.0119,False,,0,4,0,NO_SKEW_DATA,Option liquidity too low: volume=6<50
+DG,BUY,4,Squeezing,4.178332010904947,,,,,neutral,0.0,,,,False,,0,4,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+HUM,BUY,4,Squeezing,6.7866668701171875,0.5269212347412109,0.0,-0.113829,0.113829,bullish,11.0,0.3333,0.1839,0.0653,False,,0,4,0,NO_SKEW_DATA,Option liquidity too low: volume=11<50; spread=33.3%>25%
+CPT,STRONG_BUY,3,Fired,1.475293477376302,0.23902128173828124,0.0,0.353024,-0.353024,bearish,6.0,27.7778,0.019,0.2457,False,,0,3,0,NO_SKEW_DATA,Option liquidity too low: volume=6<50; spread=2777.8%>25%
+DPZ,STRONG_BUY,3,Fired,13.232020060221354,,,,,neutral,0.0,,,,False,,0,3,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+FSLR,STRONG_BUY,3,Fired,0.19499969482421875,0.5122119091796875,0.020996,0.0,0.020996,bullish,135.0,8.5,0.0334,0.4353,False,,0,3,0,NO_SKEW_DATA,Option liquidity too low: spread=850.0%>25%
+NWSA,STRONG_BUY,3,Fired,0.1250003178914388,0.3530338134765625,0.0,0.0,0.0,neutral,91.0,2.3333,0.0165,0.2165,False,,0,3,0,NO_SKEW_DATA,Option liquidity too low: spread=233.3%>25%
+SOLV,STRONG_BUY,3,Fired,2.1283315022786455,,,,,neutral,0.0,,,,False,,0,3,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+BXP,BUY,2,Squeezing,0.08500162760416669,,,,,neutral,0.0,,,,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+INTU,BUY,2,Squeezing,2.25,0.3746400427246094,0.0,0.0,0.0,neutral,1.0,0.1667,0.0076,0.2076,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=1<50
+ABBV,BUY,2,Squeezing,0.40833536783854163,0.23859403991699218,0.024719,0.038696,-0.013977,neutral,28.0,0.3572,0.0342,0.0342,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=28<50; spread=35.7%>25%
+BKNG,BUY,2,Squeezing,1.9359105428059893,0.3513248461914062,0.0,0.0,0.0,neutral,3.0,0.2692,0.0542,0.1458,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=3<50; spread=26.9%>25%
+CTAS,BUY,2,Squeezing,3.3700027465820312,0.24073024902343748,0.0,0.0,0.0,neutral,1.0,0.3171,0.0926,0.1074,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=1<50; spread=31.7%>25%
+DASH,WATCH_CONVERGE,2,Squeezing,-0.243334452311198,0.42310147216796873,0.0,0.0,0.0,neutral,3.0,0.8478,0.1414,0.0586,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=3<50; spread=84.8%>25%
+DVA,BUY,2,Squeezing,1.149993896484375,0.4583794396972657,-0.003052,-0.00708,0.004028,neutral,39.0,0.2755,0.0605,0.0908,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=39<50; spread=27.6%>25%
+EIX,BUY,2,Squeezing,0.3316663106282552,0.25196060546875,0.0,0.0,0.0,neutral,24.0,0.4167,0.0204,0.1796,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=24<50; spread=41.7%>25%
+HONA,BUY,2,Squeezing,4.321667989095052,0.4875539526367188,-0.029052,-0.076659,0.047607,bullish,9.0,0.1767,0.0287,0.0287,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=9<50
+HSIC,BUY,2,Squeezing,0.8799997965494791,0.3263006823730469,0.1239,0.0,0.1239,bullish,397.0,0.2281,0.2311,0.0823,True,,0,2,0,NO_SKEW_DATA,OTM strike distance too large: otm_call_dist=23.11%>10%
+IDXX,BUY,2,Squeezing,2.316670735677083,,,,,neutral,0.0,,,,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+MDT,WATCH_CONVERGE,2,Squeezing,-0.17494964599609375,0.249030947265625,-0.015014,-0.028808,0.013794,neutral,10.0,0.5597,0.0424,0.0106,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=10<50; spread=56.0%>25%
+MLM,BUY,2,Squeezing,6.099995930989584,,,,,neutral,0.0,,,,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+PODD,BUY,2,Squeezing,6.448328653971354,,,,,neutral,0.0,,,,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+ROL,BUY,2,Squeezing,0.24666595458984372,0.3864807446289062,-0.022949,-0.014404,-0.008545,neutral,10.0,0.1829,0.0646,0.0646,False,,0,2,0,NO_SKEW_DATA,Option liquidity too low: volume=10<50
+PTC,WATCH_CONVERGE,1,Squeezing,-0.09333546956380206,0.13047134185791015,-0.046997,-0.037323,-0.009674,neutral,2502.0,1.2333,0.0254,0.0254,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: spread=123.3%>25%
+BAX,WATCH_CONVERGE,1,Squeezing,-0.21333281199137366,0.38721315917968746,0.036621,-0.038574,0.075195,bullish,146.0,1.8333,0.1135,0.0757,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: spread=183.3%>25%
+CHRW,WATCH_CONVERGE,1,Squeezing,-0.2675069173177083,0.4997608618164063,-0.02185,-0.025268,0.003418,neutral,5.0,0.376,0.0339,0.0679,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: volume=5<50; spread=37.6%>25%
+INCY,WATCH_CONVERGE,1,Squeezing,-2.2433344523111978,,,,,neutral,0.0,,,,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+MKC,WATCH_CONVERGE,1,Squeezing,-1.7933336893717446,,,,,neutral,0.0,,,,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+MTD,WATCH_CONVERGE,1,Squeezing,-27.603312174479164,0.33617302017211914,0.0,0.065719,-0.065719,bearish,3.0,3.9771,0.0355,0.2363,False,,0,1,0,NO_SKEW_DATA,Option liquidity too low: volume=3<50; spread=397.7%>25%
+EW,SELL,0,Squeezing,-0.14166641235351568,0.3259344750976562,-0.007568,-0.020263,0.012695,neutral,5.0,0.1534,0.0471,0.0707,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=5<50
+TSN,SELL,0,Squeezing,-0.4450003306070963,,,,,neutral,0.0,,,,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+ABNB,HOLD_WEAKEN,0,Squeezing,0.5649998982747397,0.35156898437499995,-0.0484,0.0,-0.0484,bearish,175.0,0.2901,0.0812,0.075,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: spread=29.0%>25%
+AMGN,SELL,0,Squeezing,-6.5633290608723955,0.2601392346191406,0.0,0.0,0.0,neutral,3.0,0.5789,0.0124,0.2124,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=3<50; spread=57.9%>25%
+COR,HOLD_WEAKEN,0,Squeezing,1.5983327229817708,0.3284368914794922,-0.003479,0.062621,-0.0661,bearish,70.0,1.9629,0.1376,0.1376,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: spread=196.3%>25%
+DGX,HOLD_WEAKEN,0,Squeezing,2.031661987304687,0.2951120294189453,0.014404,-0.008789,0.023193,bullish,13.0,0.3578,0.0369,0.0369,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=13<50; spread=35.8%>25%
+DLTR,SELL,0,Squeezing,-0.8399988810221353,0.3266668896484375,0.0,0.0,0.0,neutral,114.0,0.5198,0.1293,0.0707,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: spread=52.0%>25%
+INVH,STRONG_SELL,0,Fired,-0.19333299001057938,,,,,neutral,0.0,,,,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+KLAC,STRONG_SELL,0,Fired,-1.786664326985677,0.5163622583007812,0.10681,0.030395,0.076415,bullish,22.0,0.3075,0.0722,0.0722,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=22<50; spread=30.8%>25%
+KR,SELL,0,Squeezing,-0.32000096638997394,0.5363815893554689,0.0,0.0,0.0,neutral,348.0,,0.0132,0.2132,True,,0,0,0,NO_SKEW_DATA,OTM strike distance too large: otm_put_dist=21.32%>10%
+LH,HOLD_WEAKEN,0,Squeezing,0.5233357747395834,0.39301144104003904,0.0,-0.094237,0.094237,bullish,630.0,2.1053,0.182,0.0525,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: spread=210.5%>25%
+LII,STRONG_SELL,0,Fired,-8.543329874674479,,,,,neutral,0.0,,,,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+MCD,STRONG_BUY,3,Fired,2.6866607666015625,0.18128260131835935,0.0,0.009643,-0.009643,neutral,124.0,0.1592,0.0348,0.0348,True,False,-10,0.0,-10.0,DOWNGRADED,Put skew contradicts bullish setup
+MRNA,WATCH_CONVERGE,1,Squeezing,-4.135002136230468,0.818788433227539,0.002563,-0.070068,0.072631,bullish,75.0,0.112,0.0598,0.0797,True,True,0,0.0,-10.0,AVOID_OVERHEATED_IV,ATM IV overheated; avoid chasing
+NDSN,SELL,0,Squeezing,-8.189325968424479,,,,,neutral,0.0,,,,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: volume=0<50
+RKT,HOLD_WEAKEN,0,Squeezing,0.3483333587646484,0.47852083984375,-0.018555,0.0,-0.018555,neutral,2091.0,0.5007,0.032,0.0959,False,,0,0,0,NO_SKEW_DATA,Option liquidity too low: spread=50.1%>25%
+SNDK,SELL,0,Squeezing,-4.352500915527344,0.8227556787109375,-0.049072,-0.053222,0.00415,neutral,599.0,0.0752,0.0572,0.0572,True,True,0,0.0,-10.0,AVOID_OVERHEATED_IV,ATM IV overheated; avoid chasing
