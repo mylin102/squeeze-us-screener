@@ -227,3 +227,64 @@ def test_update_daily_performance_marks_ma_stop_loss_trigger(tmp_path, monkeypat
     updated = pd.read_csv(csv_path)
     assert bool(updated.loc[0, "stop_loss_triggered"]) is True
     assert updated.loc[0, "stop_loss_message"] == "MA20 stop hit by 2 ticks"
+
+
+def test_record_recommendations_keeps_all_active_rows(tmp_path):
+    """Active rows must not be truncated: dropping older entries of a ticker
+    silently resets its average-cost baseline in the report."""
+    tracker = PerformanceTracker(tmp_path / "recommendations.csv")
+    context = {"pattern": "squeeze", "market_regime": "bull_trend",
+               "benchmark_ticker": "SPY"}
+    for batch in range(3):
+        tracker.record_recommendations(
+            [
+                {
+                    "ticker": f"T{batch}{i}",
+                    "name": f"T{batch}{i}",
+                    "Close": 100.0,
+                    "Signal": "買入 (動能增強)",
+                    "momentum": 1.0,
+                    "ranking_score": 4,
+                    "composite_score": 4,
+                }
+                for i in range(10)
+            ],
+            rec_type="buy",
+            market_context=context,
+        )
+
+    active = tracker.get_active_tracking_list(rec_type="buy")
+    assert len(active) == 30
+
+
+def test_record_recommendations_buy_selection_follows_priority_score(tmp_path):
+    tracker = PerformanceTracker(tmp_path / "recommendations.csv")
+    context = {"pattern": "squeeze", "market_regime": "bull_trend",
+               "benchmark_ticker": "SPY"}
+    rows = [
+        {
+            "ticker": f"LOW{i}",
+            "name": f"LOW{i}",
+            "Close": 100.0,
+            "Signal": "強烈買入 (爆發)",
+            "momentum": 99.0,
+            "ranking_score": 3,
+            "composite_score": 3,
+        }
+        for i in range(10)
+    ] + [
+        {
+            "ticker": "TOP",
+            "name": "TOP",
+            "Close": 100.0,
+            "Signal": "強烈買入 (爆發)",
+            "momentum": 0.5,
+            "ranking_score": 6,
+            "composite_score": 6,
+        }
+    ]
+    tracker.record_recommendations(rows, rec_type="buy", market_context=context)
+
+    df = pd.read_csv(tmp_path / "recommendations.csv")
+    assert "TOP" in set(df["ticker"])
+    assert len(df) == 10

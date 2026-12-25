@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 from jinja2 import Environment, PackageLoader, FileSystemLoader
 
+from squeeze.engine.ranker import is_priority_eligible, priority_sort_key
+
 
 class ReportExporter:
     """
@@ -136,7 +138,7 @@ class ReportExporter:
         top_buys = sorted(buy_results, key=lambda x: x.get('momentum', 0), reverse=True)[:10]
         top_sells = sorted(sell_results, key=lambda x: x.get('momentum', 0), reverse=False)[:10]
         extra_sections = extra_sections or {}
-        top_priority = sorted(extra_sections.get("priority", []), key=lambda x: (x.get('composite_score', 0), x.get('momentum', 0)), reverse=True)[:10]
+        top_priority = self._top_priority(extra_sections.get("priority", []))
         top_houyi = sorted(extra_sections.get("houyi", []), key=lambda x: x.get('rally_pct', 0), reverse=True)[:10]
         top_whale = sorted(extra_sections.get("whale", []), key=lambda x: x.get('weekly_momentum', 0), reverse=True)[:10]
         render_data = {
@@ -147,9 +149,9 @@ class ReportExporter:
             "sell_results": [self._format_result(r) for r in top_sells],
             "sell_count": len(sell_results),
             "tracking_buys": self._summarize_tracking_positions(tracking_buys or []),
-            "tracking_sells": tracking_sells or [],
+            "tracking_sells": self._summarize_tracking_positions(tracking_sells or []),
             "priority_results": [self._format_result(r) for r in top_priority],
-            "priority_count": len(extra_sections.get("priority", [])),
+            "priority_count": len(top_priority),
             "houyi_results": [self._format_result(r) for r in top_houyi],
             "houyi_count": len(extra_sections.get("houyi", [])),
             "whale_results": [self._format_result(r) for r in top_whale],
@@ -178,7 +180,7 @@ class ReportExporter:
         top_sells = sorted(sell_results, key=lambda x: x.get('momentum', 0), reverse=False)[:10]
         
         extra_sections = extra_sections or {}
-        top_priority = sorted(extra_sections.get("priority", []), key=lambda x: (x.get('composite_score', 0), x.get('momentum', 0)), reverse=True)[:10]
+        top_priority = self._top_priority(extra_sections.get("priority", []))
         top_houyi = sorted(extra_sections.get("houyi", []), key=lambda x: x.get('rally_pct', 0), reverse=True)[:10]
         top_whale = sorted(extra_sections.get("whale", []), key=lambda x: x.get('weekly_momentum', 0), reverse=True)[:10]
         
@@ -196,9 +198,9 @@ class ReportExporter:
             "sell_results": [self._format_result(r) for r in top_sells],
             "sell_count": len(sell_results),
             "tracking_buys": self._summarize_tracking_positions(tracking_buys or []),
-            "tracking_sells": tracking_sells or [],
+            "tracking_sells": self._summarize_tracking_positions(tracking_sells or []),
             "priority_results": [self._format_result(r) for r in top_priority],
-            "priority_count": len(extra_sections.get("priority", [])),
+            "priority_count": len(top_priority),
             "houyi_results": [self._format_result(r) for r in top_houyi],
             "houyi_count": len(extra_sections.get("houyi", [])),
             "whale_results": [self._format_result(r) for r in top_whale],
@@ -235,16 +237,43 @@ class ReportExporter:
             latest["entries"] = len(ordered_rows)
             latest["avg_entry_price"] = (sum(entry_prices) / len(entry_prices)) if entry_prices else latest.get("entry_price")
             latest["latest_entry_date"] = latest.get("date")
+            latest["first_entry_date"] = ordered_rows[-1].get("date")
+            # Days tracked spans the whole episode, not just the latest entry.
+            latest["days_tracked"] = max(
+                (int(item.get("days_tracked") or 0) for item in ordered_rows), default=0
+            )
+            # The displayed return must be the return on the displayed average
+            # cost. Reusing the latest row's return_pct (computed from the
+            # latest entry price only) made count>=2 rows arithmetically
+            # inconsistent with their own avg_entry_price/current_price.
+            avg_entry = latest["avg_entry_price"]
+            current = latest.get("current_price")
+            if avg_entry and current is not None and float(avg_entry) > 0:
+                latest["return_pct"] = (float(current) / float(avg_entry) - 1.0) * 100.0
             stop_loss_messages = [str(item.get("stop_loss_message")) for item in ordered_rows if item.get("stop_loss_message")]
             latest["stop_loss_triggered"] = bool(stop_loss_messages)
             latest["stop_loss_message"] = stop_loss_messages[0] if stop_loss_messages else ""
             summaries.append(latest)
 
+        # Cap displayed tickers only after grouping, so every shown ticker
+        # keeps all of its entries (capping raw rows first silently reset
+        # the average-cost baseline when older entries fell out).
         return sorted(
             summaries,
             key=lambda item: (item.get("latest_entry_date") or "", item.get("ticker") or ""),
             reverse=True,
-        )
+        )[:25]
+
+    @staticmethod
+    def _top_priority(priority: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Buy Top 10: eligible buy signals only, skew vetoes removed,
+        ranked by the skew-adjusted score when skew has run."""
+        eligible = [r for r in priority if is_priority_eligible(r)]
+        # Preserve the caller's ranking (it may be experimental-score based)
+        # unless skew verdicts are present, which outrank the base score.
+        if any(r.get("final_score_v2") is not None for r in eligible):
+            eligible = sorted(eligible, key=priority_sort_key, reverse=True)
+        return eligible[:10]
 
     def _format_result(self, r: Dict[str, Any]) -> Dict[str, Any]:
         """Ensures common keys exist for the template."""
@@ -263,6 +292,9 @@ class ReportExporter:
             "rs_component_score": r.get("rs_component_score", 0),
             "score_version": r.get("ranking_score_version", r.get("score_version", "v1")),
             "rs_signal": r.get("rs_signal", ""),
+            "final_score_v2": r.get("final_score_v2"),
+            "score_delta": r.get("score_delta"),
+            "final_action": r.get("final_action", ""),
             "rs_above_ema20": r.get("rs_above_ema20", False),
             "rs_new_high_60": r.get("rs_new_high_60", False),
         }

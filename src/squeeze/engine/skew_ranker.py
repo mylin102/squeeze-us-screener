@@ -163,9 +163,26 @@ def check_otm_distance_ok(
 
 # ── final score & action ───────────────────────────────────────────────
 
+def normalize_base_score(result: dict) -> float:
+    """Base score on the 0-100 scale the skew thresholds assume.
+
+    Production ranking_score v1 ranges 0-6 (signal 0-3 + Houyi 1 + Whale 2);
+    feeding it raw into thresholds of 65/75/85 made every confirmed name
+    NO_TRADE and every -10 penalty floor at 0. Scale v1 to 0-100. A legacy
+    composite_score above 6 is already on the 0-100 scale and passes through.
+    """
+    ranking = result.get("ranking_score")
+    if ranking is not None:
+        return round(float(ranking) / 6.0 * 100.0, 4)
+    composite = float(result.get("composite_score", 0) or 0)
+    if composite > 6:
+        return composite
+    return round(composite / 6.0 * 100.0, 4)
+
+
 def compute_final_score_v2(base_score: float, skew_offset: int) -> float:
-    """final_score_v2 = base_score + skew_offset (floor 0)."""
-    return max(0.0, round(base_score + skew_offset, 4))
+    """final_score_v2 = base_score + skew_offset, clamped to 0-100."""
+    return min(100.0, max(0.0, round(base_score + skew_offset, 4)))
 
 
 def determine_final_action(
@@ -239,7 +256,7 @@ def attach_skew_to_result(result: dict, skew_data: dict) -> dict:
     # -- layer 1: raw squeeze fields ------------------------------------
     raw_signal = result.get("Signal", "觀望")
     enriched["base_signal"] = translate_base_signal(raw_signal)
-    enriched["base_score"] = result.get("composite_score", 0) or 0
+    enriched["base_score"] = normalize_base_score(result)
 
     squeeze_on = bool(result.get("is_squeezed") or result.get("squeeze_on"))
     fired = bool(result.get("fired"))
@@ -304,7 +321,7 @@ def attach_skew_to_result(result: dict, skew_data: dict) -> dict:
     if iv_overheated:
         enriched["skew_score_v2"] = 0
         enriched["score_delta"] = -10.0
-        enriched["final_score_v2"] = max(0.0, round(enriched["base_score"] - IV_OVERHEAT_PENALTY, 4))
+        enriched["final_score_v2"] = compute_final_score_v2(enriched["base_score"], -IV_OVERHEAT_PENALTY)
         enriched["final_action"] = "AVOID_OVERHEATED_IV"
         enriched["reason"] = "ATM IV overheated; avoid chasing"
         return enriched

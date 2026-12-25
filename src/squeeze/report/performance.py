@@ -335,7 +335,16 @@ class PerformanceTracker:
 
         # Sort and take top 10
         if rec_type == 'buy':
-            sorted_results = sorted(results, key=lambda x: x.get('momentum', 0), reverse=True)[:10]
+            # Same ordering as the reported Top 10, so the tracked entries are
+            # the names the report actually recommended.
+            sorted_results = sorted(
+                results,
+                key=lambda x: (
+                    x.get('ranking_score', x.get('composite_score', 0)) or 0,
+                    x.get('momentum', 0) or 0,
+                ),
+                reverse=True,
+            )[:10]
         else:
             sorted_results = sorted(results, key=lambda x: x.get('momentum', 0), reverse=False)[:10]
 
@@ -435,12 +444,11 @@ class PerformanceTracker:
             ascending=[False, True],
         )
         completed = df_combined[df_combined['status'] != 'tracking']
-        active = active.head(25)
         df_combined = pd.concat([active, completed], ignore_index=True)
         df_combined = df_combined.sort_values(by=['date_dt', 'ticker'], ascending=[False, True]).drop(columns=['date_dt'])
         df_combined = normalize_tracking_df(df_combined)
         df_combined.to_csv(self.db_path, index=False)
-        logger.info(f"Recorded {len(new_records)} {rec_type} signals (Active list limited to 25)")
+        logger.info(f"Recorded {len(new_records)} {rec_type} signals")
 
     def update_daily_performance(self) -> List[Dict[str, Any]]:
         """
@@ -541,7 +549,7 @@ class PerformanceTracker:
             else:
                 return []
 
-        active = df[mask].sort_values(by='date', ascending=False).head(25)
+        active = df[mask].sort_values(by='date', ascending=False)
         return active.to_dict('records')
 
     def _build_stop_loss_message(self, row: pd.Series, ticker_history: pd.DataFrame) -> Optional[str]:

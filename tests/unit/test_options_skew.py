@@ -544,3 +544,53 @@ class TestGetExpiryChain:
 
         result = get_expiry_chain("AAPL")
         assert result is None
+
+
+class TestProductionScoreScale:
+    """Production ranking_score v1 is 0-6; skew thresholds assume 0-100."""
+
+    def _result(self):
+        return {
+            "ticker": "ABT",
+            "Signal": "強烈買入 (爆發)",
+            "ranking_score": 5,
+            "composite_score": 5,
+            "fired": True,
+            "momentum": 0.66,
+        }
+
+    def _skew(self, **overrides):
+        data = {
+            "atm_iv": 0.25,
+            "call_skew": 0.03,
+            "put_skew": -0.02,
+            "risk_reversal": 0.05,
+            "skew_bias": "bullish",
+            "total_volume": 500,
+            "avg_spread_pct": 0.05,
+            "otm_call_distance": 0.05,
+            "otm_put_distance": 0.05,
+        }
+        data.update(overrides)
+        return data
+
+    def test_confirmed_name_is_not_no_trade(self):
+        enriched = attach_skew_to_result(self._result(), self._skew())
+        assert enriched["base_score"] == pytest.approx(83.3333, abs=0.01)
+        assert enriched["final_score_v2"] == pytest.approx(93.3333, abs=0.01)
+        assert enriched["final_action"] == "HIGH_CONVICTION"
+
+    def test_downgrade_does_not_floor_at_zero(self):
+        enriched = attach_skew_to_result(
+            self._result(),
+            self._skew(call_skew=0.01, put_skew=0.04, risk_reversal=-0.03),
+        )
+        assert enriched["final_score_v2"] == pytest.approx(73.3333, abs=0.01)
+        assert enriched["final_action"] == "DOWNGRADED"
+
+    def test_no_skew_data_keeps_normalized_base(self):
+        enriched = attach_skew_to_result(
+            self._result(), self._skew(total_volume=21, avg_spread_pct=0.81)
+        )
+        assert enriched["final_action"] == "NO_SKEW_DATA"
+        assert enriched["final_score_v2"] == pytest.approx(83.3333, abs=0.01)

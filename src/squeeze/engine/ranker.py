@@ -183,3 +183,41 @@ def enrich_with_scores(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             item["ranking_percentile_v2"] = 1.0
 
     return enriched
+
+
+# ---------------------------------------------------------------------------
+# Priority (Top 10) eligibility
+# ---------------------------------------------------------------------------
+
+BUY_SIGNALS = ("強烈買入 (爆發)", "買入 (動能增強)", "觀察 (跌勢收斂)")
+EXCLUDED_FINAL_ACTIONS = ("DOWNGRADED", "AVOID_OVERHEATED_IV", "NO_TRADE")
+_SCORE_MAX = {"ranking_score": 6.0, "experimental_score": 9.0}
+
+
+def normalized_priority_score(result: Dict[str, Any], score_key: str = "ranking_score") -> float:
+    """Priority score on a 0-100 scale.
+
+    Once options skew has run, final_score_v2 (already 0-100) is authoritative;
+    otherwise the production/experimental ranking score is scaled to 0-100 so
+    the two layers are never compared on different scales.
+    """
+    final = result.get("final_score_v2")
+    if final is not None:
+        return float(final)
+    raw = result.get(score_key, result.get("composite_score", 0)) or 0
+    return float(raw) / _SCORE_MAX.get(score_key, 6.0) * 100.0
+
+
+def is_priority_eligible(result: Dict[str, Any], score_key: str = "ranking_score") -> bool:
+    """A name may enter the buy Top 10 only if it is actually a buy signal
+    and has not been vetoed by the skew layer. NO_SKEW_DATA stays eligible
+    (it is unconfirmed, not contradicted) but keeps its unboosted score."""
+    if result.get("Signal") not in BUY_SIGNALS:
+        return False
+    if result.get("final_action") in EXCLUDED_FINAL_ACTIONS:
+        return False
+    return normalized_priority_score(result, score_key) > 0
+
+
+def priority_sort_key(result: Dict[str, Any], score_key: str = "ranking_score"):
+    return (normalized_priority_score(result, score_key), result.get("momentum", 0) or 0)
